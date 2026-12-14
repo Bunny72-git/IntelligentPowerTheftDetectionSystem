@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <meta name="description" content="Monitor electricity consumption and review potentially suspicious meter readings.">
+    <title>GridWatch | Intelligent Power Monitoring</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script defer src="/app.js"></script>
+</head>
+<body>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+        <a class="brand brand-auth" href="/">
+            <span class="brand-mark" aria-hidden="true">G</span>
+            <span>GridWatch<span class="brand-subtitle">INTELLIGENT POWER MONITORING</span></span>
+        </a>
+        <div class="auth-copy">
+            <span class="eyebrow">ELECTRICITY INSIGHTS</span>
+            <h1 id="auth-heading">A clearer view of energy.</h1>
+            <p>Monitor meter readings, spot unusual changes, and review activity with your team.</p>
+        </div>
+        <form id="auth-form" class="form-stack">
+            <label id="auth-email-label" for="auth-email">Work email</label>
+            <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
+            <label id="auth-password-label" for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" autocomplete="current-password"
+                   placeholder="At least 12 characters" minlength="12" required>
+            <button id="auth-submit" class="button button-primary button-wide" type="submit">Sign in</button>
+        </form>
+        <p id="auth-toggle-copy" class="auth-toggle">New to GridWatch? <button id="auth-toggle" class="text-button" type="button">Create an account</button></p>
+        <p class="auth-note">Potential anomalies are indicators for review, not proof of electricity theft.</p>
+    </div>
+    <aside class="auth-aside">
+        <div class="aside-orbit orbit-one"></div>
+        <div class="aside-orbit orbit-two"></div>
+        <span class="eyebrow">SEE THE PATTERN. REVIEW THE CHANGE.</span>
+        <h2>Better visibility.<br>Smarter follow-up.</h2>
+        <p>One place for consumption trends, meter readings, and reviewable alerts.</p>
+        <div class="aside-foot"><span class="live-dot"></span> A decision-support tool for your team</div>
+    </aside>
+</section>
+
+<div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+        <a class="brand" href="#" data-view-link="dashboard">
+            <span class="brand-mark" aria-hidden="true">G</span>
+            <span>GridWatch<span class="brand-subtitle">POWER INTELLIGENCE</span></span>
+        </a>
+        <span class="nav-label">WORKSPACE</span>
+        <nav class="navigation" aria-label="Main navigation">
+            <button class="nav-link active" data-view-link="dashboard"><span aria-hidden="true">◫</span> Overview</button>
+            <button class="nav-link admin-only" data-view-link="consumers"><span aria-hidden="true">♙</span> Consumers</button>
+            <button class="nav-link admin-only" data-view-link="readings"><span aria-hidden="true">⌁</span> Meter readings</button>
+            <button class="nav-link admin-only" data-view-link="alerts"><span aria-hidden="true">♧</span> Alerts <span id="nav-alert-count" class="nav-count hidden">0</span></button>
+            <button class="nav-link" data-view-link="reports"><span aria-hidden="true">▤</span> Reports</button>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="privacy-card"><span class="privacy-icon">i</span><p>Alerts identify unusual readings for review. They do not prove theft.</p></div>
+            <button id="sign-out" class="nav-link sign-out"><span aria-hidden="true">↪</span> Sign out</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-kicker">ENERGY MONITORING</span>
+                <h1 id="page-title">Overview</h1>
+            </div>
+            <div class="user-menu">
+                <span id="user-role" class="role-badge">USER</span>
+                <span id="user-avatar" class="avatar">U</span>
+                <span id="user-email" class="user-email"></span>
+            </div>
+        </header>
+
+        <div id="view-dashboard" class="view">
+            <section class="welcome-row">
+                <div>
+                    <span class="eyebrow">YOUR ENERGY SNAPSHOT</span>
+                    <h2>Consumption at a glance.</h2>
+                    <p>Review tracked meter readings and the changes that may need a closer look.</p>
+                </div>
+                <span id="dashboard-date" class="date-stamp"></span>
+            </section>
+            <section class="metrics-grid" aria-label="Consumption summary">
+                <article class="metric-card"><span class="metric-label">CONSUMERS</span><span id="metric-consumers" class="metric-value">—</span><span class="metric-foot">In your workspace</span><span class="metric-icon icon-blue">♙</span></article>
+                <article class="metric-card"><span class="metric-label">TOTAL CONSUMPTION</span><span id="metric-consumption" class="metric-value">—</span><span class="metric-foot">Recorded meter usage</span><span class="metric-icon icon-violet">ϟ</span></article>
+                <article class="metric-card"><span class="metric-label">NORMAL READINGS</span><span id="metric-normal" class="metric-value">—</span><span class="metric-foot">Within the configured threshold</span><span class="metric-icon icon-green">✓</span></article>
+                <article class="metric-card"><span class="metric-label">NEEDS REVIEW</span><span id="metric-suspicious" class="metric-value">—</span><span class="metric-foot">Potentially suspicious · not proof</span><span class="metric-icon icon-amber">!</span></article>
+            </section>
+            <section class="content-grid">
+                <article class="panel chart-panel">
+                    <div class="panel-heading"><div><span class="eyebrow">RECENT USAGE</span><h2>Consumption trend</h2></div><span class="legend"><span></span> kWh</span></div>
+                    <div class="chart-container"><canvas id="trend-chart" aria-label="Daily electricity consumption over the last seven days" role="img"></canvas></div>
+                </article>
+                <article class="panel signal-panel">
+                    <span class="eyebrow">REVIEW QUEUE</span>
+                    <div class="signal-number"><span id="metric-unreviewed">—</span><span>open alerts</span></div>
+                    <p>Unusual consumption variations are saved for a human administrator to review.</p>
+                    <button class="button button-secondary admin-only" data-view-link="alerts">Review alerts <span aria-hidden="true">→</span></button>
+                </article>
+            </section>
+            <section class="panel activity-panel">
+                <div class="panel-heading"><div><span class="eyebrow">DETECTION HISTORY</span><h2>Recent readings</h2></div><button class="text-button admin-only" data-view-link="readings">All readings →</button></div>
+                <div class="table-wrap"><table><thead><tr><th>CONSUMER</th><th>METER</th><th>CONSUMPTION</th><th>SOURCE</th><th>STATUS</th><th>RECORDED</th></tr></thead><tbody id="recent-readings"><tr><td colspan="6" class="empty-cell">Loading readings…</td></tr></tbody></table></div>
+            </section>
+        </div>
+
+        <div id="view-consumers" class="view hidden">
+            <section class="view-intro"><span class="eyebrow">CUSTOMER DIRECTORY</span><h2>Consumer management</h2><p>Add consumers and optionally give a registered user read-only access to their own dashboard and reports.</p></section>
+            <div class="workspace-grid">
+                <section class="panel form-panel"><div class="panel-heading"><div><span class="eyebrow">CONSUMER DETAILS</span><h2 id="consumer-form-title">Add a consumer</h2></div></div>
+                    <form id="consumer-form" class="form-stack">
+                        <input id="consumer-id" type="hidden">
+                        <label for="consumer-name">Full name</label><input id="consumer-name" maxlength="120" placeholder="e.g. Alex Morgan" required>
+                        <label for="consumer-address">Service address</label><input id="consumer-address" maxlength="300" placeholder="Street address" required>
+                        <label for="consumer-meter">Meter number</label><input id="consumer-meter" maxlength="60" placeholder="e.g. MTR-1001" required>
+                        <label for="consumer-owner">Account owner email <span class="optional">(optional)</span></label><input id="consumer-owner" type="email" maxlength="254" placeholder="Registered user email">
+                        <div class="button-row"><button id="consumer-submit" class="button button-primary" type="submit">Add consumer</button><button id="consumer-cancel" class="button button-secondary hidden" type="button">Cancel edit</button></div>
+                    </form>
+                </section>
+                <section class="panel directory-panel"><div class="panel-heading"><div><span class="eyebrow">REGISTERED ACCOUNTS</span><h2>Consumers</h2></div><span id="consumer-count" class="count-chip">0 records</span></div>
+                    <div class="table-wrap"><table><thead><tr><th>NAME / SERVICE ADDRESS</th><th>METER</th><th>USER ACCOUNT</th><th>ACTIONS</th></tr></thead><tbody id="consumer-table"></tbody></table></div>
+                </section>
+            </div>
+        </div>
+
+        <div id="view-readings" class="view hidden">
+            <section class="view-intro"><span class="eyebrow">METER DATA</span><h2>Record consumption</h2><p>Manually enter a kWh reading or explicitly generate clearly labelled simulated IoT data.</p></section>
+            <div class="forms-row">
+                <section class="panel form-panel"><div class="panel-heading"><div><span class="eyebrow">MANUAL ENTRY</span><h2>Meter reading</h2></div></div>
+                    <form id="reading-form" class="form-stack">
+                        <label for="reading-consumer">Consumer</label><select id="reading-consumer" required><option value="">Select a consumer</option></select>
+                        <label for="reading-kwh">Consumption (kWh)</label><input id="reading-kwh" type="number" min="0" max="1000000" step="0.001" placeholder="e.g. 12.5" required>
+                        <label for="reading-source">Reading source</label><select id="reading-source"><option value="MANUAL">Manual entry</option><option value="SMART_METER">Smart meter API</option></select>
+                        <label for="reading-time">Timestamp <span class="optional">(optional)</span></label><input id="reading-time" type="datetime-local">
+                        <button class="button button-primary" type="submit">Record reading &amp; analyze</button>
+                    </form>
+                </section>
+                <section class="panel form-panel simulation-panel"><div class="panel-heading"><div><span class="eyebrow">SIMULATION · NOT LIVE METER DATA</span><h2>Simulated IoT readings</h2></div><span class="sim-badge">SIMULATED</span></div>
+                    <form id="simulation-form" class="form-stack">
+                        <label for="simulation-consumer">Consumer</label><select id="simulation-consumer" required><option value="">Select a consumer</option></select>
+                        <label for="simulation-count">Number of readings</label><input id="simulation-count" type="number" min="1" max="100" value="8" required>
+                        <label class="checkbox-label" for="simulation-anomaly"><input id="simulation-anomaly" type="checkbox"> Include one deliberately unusual reading</label>
+                        <p class="form-hint">Readings are labelled SIMULATED. The optional anomaly demonstrates the review workflow and is not evidence of theft.</p>
+                        <button class="button button-secondary" type="submit">Generate simulated readings</button>
+                    </form>
+                </section>
+            </div>
+            <section class="panel activity-panel"><div class="panel-heading"><div><span class="eyebrow">METER DATA</span><h2>Reading history</h2></div></div><div class="table-wrap"><table><thead><tr><th>CONSUMER</th><th>METER</th><th>CONSUMPTION</th><th>SOURCE</th><th>STATUS</th><th>RECORDED</th></tr></thead><tbody id="readings-table"></tbody></table></div></section>
+        </div>
+
+        <div id="view-alerts" class="view hidden">
+            <section class="view-intro"><span class="eyebrow">HUMAN REVIEW</span><h2>Potential activity alerts</h2><p>Large changes from a consumer's recent average are a reason to investigate further, not a conclusion.</p></section>
+            <section class="panel activity-panel"><div class="panel-heading"><div><span class="eyebrow">ADMINISTRATOR REVIEW QUEUE</span><h2>Alerts</h2></div><span id="alert-count" class="count-chip">0 alerts</span></div><div class="table-wrap"><table><thead><tr><th>CONSUMER</th><th>READING</th><th>CHANGE</th><th>REASON</th><th>DETECTED</th><th>REVIEW</th></tr></thead><tbody id="alerts-table"></tbody></table></div></section>
+        </div>
+
+        <div id="view-reports" class="view hidden">
+            <section class="view-intro"><span class="eyebrow">USAGE ANALYTICS</span><h2>Consumption reports</h2><p>View consumer usage totals and readings flagged for potential review during the selected period.</p></section>
+            <section class="panel report-toolbar"><form id="report-form" class="report-form">
+                <label for="report-period">Report period</label><select id="report-period"><option value="daily">Daily</option><option value="monthly">Monthly</option></select>
+                <label id="report-date-label" for="report-date">Date</label><input id="report-date" type="date">
+                <label id="report-month-label" for="report-month" class="hidden">Month</label><input id="report-month" type="month" class="hidden">
+                <button class="button button-primary" type="submit">Run report</button>
+            </form></section>
+            <section id="report-summary" class="report-summary hidden"><article class="metric-card"><span class="metric-label">PERIOD</span><span id="report-period-value" class="metric-value report-metric">—</span></article><article class="metric-card"><span class="metric-label">TOTAL CONSUMPTION</span><span id="report-total" class="metric-value">—</span><span class="metric-foot">Across included readings</span></article><article class="metric-card"><span class="metric-label">CONSUMERS</span><span id="report-consumer-total" class="metric-value">—</span><span class="metric-foot">With readings this period</span></article><article class="metric-card"><span class="metric-label">NEEDS REVIEW</span><span id="report-suspicious-total" class="metric-value">—</span><span class="metric-foot">Potential anomalies, not proof</span></article></section>
+            <section class="panel activity-panel"><div class="panel-heading"><div><span class="eyebrow">CONSUMER BREAKDOWN</span><h2>Usage by consumer</h2></div></div><div class="table-wrap"><table><thead><tr><th>CONSUMER</th><th>READINGS</th><th>TOTAL CONSUMPTION</th></tr></thead><tbody id="report-consumers"></tbody></table></div></section>
+            <section class="panel activity-panel"><div class="panel-heading"><div><span class="eyebrow">DETECTION HISTORY</span><h2>Potentially suspicious readings</h2></div></div><div class="table-wrap"><table><thead><tr><th>CONSUMER</th><th>READING</th><th>BASELINE</th><th>CHANGE</th><th>REASON</th></tr></thead><tbody id="report-suspicious"></tbody></table></div></section>
+        </div>
+        <footer class="page-footer">GRIDWATCH · Consumption analytics &amp; human review support <span>Signals are not evidence of theft.</span></footer>
+    </main>
+</div>
+</body>
+</html>
